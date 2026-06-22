@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <h2 style="margin-top:0">Студент {{ student_id }}</h2>
+  <p>
+    Текущ архетип:
+    <span class="badge {{ classification.archetype }}">{{ classification.archetype }}</span>
+    <span class="muted">увереност {{ classification.confidence }} ·
+      бекенд: {{ classification.backend }} · седмица {{ classification.week }}</span>
+    {% if classification.confidence < 0.5 %}
+      <span class="muted" title="Класификаторът не е сигурен — виж доказателствата">⚠ ниска увереност</span>
+    {% endif %}
+  </p>
+  <div>
+    <select id="lang">
+      <option value="bg" selected>български</option>
+      <option value="en">English</option>
+    </select>
+    <button id="recbtn" onclick="getRec()">Генерирай препоръка</button>
+  </div>
+  <div id="rec" class="rec" style="display:none"></div>
+  <p id="recmeta" class="muted"></p>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Защо тази класификация</h3>
+  {% set ev = classification.evidence %}
+  <table style="max-width:560px">
+    <tr><th>Седмица</th>{% for w in ev.window_weeks %}<td>{{ w }}</td>{% endfor %}</tr>
+    <tr><th>Събития</th>{% for e in ev.events_per_week %}<td>{{ e }}</td>{% endfor %}</tr>
+    <tr><th>Активни дни</th>{% for d in ev.active_days_per_week %}<td>{{ d }}</td>{% endfor %}</tr>
+  </table>
+  <p class="muted" style="margin-bottom:0">
+    Прозорец от {{ ev.window_weeks | length }} седмици · общо {{ ev.total_events }} събития
+    {% if ev.trend_slope_per_week is defined %} · тренд {{ ev.trend_slope_per_week }} събития/седмица{% endif %}
+    {% if classification.heuristic_agrees is defined %}
+      · евристиката {{ "потвърждава" if classification.heuristic_agrees else "не съвпада с" }} RoBERTa
+    {% endif %}
+  </p>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Активност по седмици
+    <span class="muted" style="font-size:13px;font-weight:400">
+      активен {{ active_weeks }} от {{ total_weeks }} седмици · показан е само активният период
+    </span>
+  </h3>
+  {% if chart %}
+  <div class="bars">
+    {% for w in chart %}
+    <div class="bar" title="седмица {{ w.week }}: {{ w.total_events }} събития"
+         style="height:{{ (w.total_events / max_events * 100) | round(1) }}%"></div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="muted">Няма регистрирана активност.</p>
+  {% endif %}
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Седмични характеристики</h3>
+  <table>
+    <tr><th>Седм.</th><th>Събития</th><th>Дни</th><th>Сесии</th><th>Мин/сесия</th>
+        <th>Форум</th><th>Уики</th><th>Задания</th><th>Предадени</th></tr>
+    {% for r in rows %}
+      {% if r.type == "gap" %}
+      <tr><td class="muted" colspan="9" style="text-align:center">
+        ⋯ седмици {{ r["from"] }}–{{ r["to"] }}: без активност ({{ r.n }} седм.) ⋯
+      </td></tr>
+      {% else %}
+      <tr>
+        <td>{{ r.week }}</td><td><b>{{ r.total_events }}</b></td><td>{{ r.active_days }}</td>
+        <td>{{ r.n_sessions }}</td><td>{{ r.avg_session_minutes }}</td>
+        <td>{{ r.forum_events }}</td><td>{{ r.wiki_events }}</td>
+        <td>{{ r.assignment_events }}</td><td>{{ r.submissions }}</td>
+      </tr>
+      {% endif %}
+    {% endfor %}
+  </table>
+</div>
+
+<script>
+async function getRec() {
+  const btn = document.getElementById('recbtn');
+  const lang = document.getElementById('lang').value;
+  btn.disabled = true; btn.textContent = 'Генериране…';
+  try {
+    const r = await fetch(`/api/recommend/{{ student_id }}?lang=${lang}`);
+    const data = await r.json();
+    const el = document.getElementById('rec');
+    el.style.display = 'block';
+    el.textContent = data.recommendation.text;
+    document.getElementById('recmeta').textContent =
+      data.recommendation.source === 'llm'
+        ? `Генерирано от ${data.recommendation.model} (Ollama)`
+        : 'Шаблонна препоръка (Ollama не е достъпен)';
+  } catch (e) {
+    alert('Грешка: ' + e);
+  } finally {
+    btn.disabled = false; btn.textContent = 'Генерирай препоръка';
+  }
+}
+</script>
+{% endblock %}

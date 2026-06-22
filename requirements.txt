@@ -1,0 +1,14 @@
+# Core
+pandas>=2.0
+openpyxl>=3.1
+flask>=3.0
+requests>=2.31
+
+# MCP server
+mcp>=1.0
+
+# RoBERTa classification (optional until fine-tuning; heuristic fallback works without these)
+# torch>=2.1
+# transformers>=4.40
+# datasets>=2.19
+# scikit-learn>=1.4

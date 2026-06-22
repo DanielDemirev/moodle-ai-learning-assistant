@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <div class="stats">
+    <div class="stat"><b>{{ summary.students }}</b><span>студенти</span></div>
+    <div class="stat"><b>{{ summary.events }}</b><span>лог събития</span></div>
+    <div class="stat"><b>{{ summary.weeks }}</b><span>седмици</span></div>
+    <div class="stat"><b>{{ summary.classifier_backend }}</b><span>класификатор</span></div>
+    <div class="stat"><b>{{ "да" if summary.llm_available else "не" }}</b><span>Ollama LLM</span></div>
+  </div>
+  <p class="muted" style="margin-bottom:0">Лог файл: {{ summary.log_file }} · {{ summary.from }} – {{ summary.to }}</p>
+</div>
+
+<div class="card">
+  <h3 style="margin-top:0">Студенти и поведенчески архетипи</h3>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px">
+    <input id="search" type="search" placeholder="Търси по Moodle ID…"
+           style="max-width:220px;margin:0" oninput="applyFilters()">
+    <select id="archfilter" onchange="applyFilters()" style="margin:0">
+      <option value="">всички архетипи</option>
+      {% for a in archetypes %}<option value="{{ a }}">{{ a }}</option>{% endfor %}
+    </select>
+    <span id="count" class="muted" style="align-self:center"></span>
+  </div>
+  <table id="students">
+    <tr><th>Moodle ID</th><th>Събития</th><th>Активни седмици</th><th>Архетип</th><th>Увереност</th></tr>
+    {% for s in students %}
+    <tr class="clickable" data-id="{{ s.user_id }}" data-arch="{{ s.archetype }}"
+        onclick="location.href='/student/{{ s.user_id }}'">
+      <td>{{ s.user_id }}</td>
+      <td>{{ s.total_events }}</td>
+      <td>{{ s.active_weeks }}</td>
+      <td><span class="badge {{ s.archetype }}">{{ s.archetype }}</span></td>
+      <td>{{ s.confidence }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<script>
+function applyFilters() {
+  const q = document.getElementById('search').value.trim();
+  const a = document.getElementById('archfilter').value;
+  let shown = 0;
+  document.querySelectorAll('#students tr.clickable').forEach(tr => {
+    const ok = (!q || tr.dataset.id.includes(q)) && (!a || tr.dataset.arch === a);
+    tr.style.display = ok ? '' : 'none';
+    if (ok) shown++;
+  });
+  document.getElementById('count').textContent = shown + ' показани';
+}
+applyFilters();
+</script>
+{% endblock %}

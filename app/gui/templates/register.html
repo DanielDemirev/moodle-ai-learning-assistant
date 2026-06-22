@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card" style="max-width:420px;margin:60px auto">
+  <h2 style="margin-top:0">Регистрация</h2>
+  {% with messages = get_flashed_messages() %}
+    {% for m in messages %}<p style="color:var(--disengaged)">{{ m }}</p>{% endfor %}
+  {% endwith %}
+  <form method="post">
+    <label class="muted">Имейл</label>
+    <input type="email" name="email" required autofocus>
+    <label class="muted">Парола (мин. 8 символа)</label>
+    <input type="password" name="password" minlength="8" required>
+    <label class="muted">Повтори паролата</label>
+    <input type="password" name="confirm" minlength="8" required>
+    <button type="submit" style="width:100%;margin-top:14px">Създай профил</button>
+  </form>
+  <p class="muted" style="margin-bottom:0">
+    Вече имаш профил? <a href="{{ url_for('auth.login') }}" style="color:var(--accent)">Вход</a>
+  </p>
+</div>
+{% endblock %}
